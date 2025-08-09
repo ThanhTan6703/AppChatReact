@@ -1,20 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
-import { initializeSocket, reLoginUser } from "../../../../socket/socket";
+import { initializeSocket, reLoginUser, recallMessage as recallMessageServer } from "../../../../socket/socket";
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 
 import {database, query, ref, orderByChild, equalTo, onValue, storage, storageRef} from "../../../../firebase";
 import { decode } from "../../../../utill/convert-text";
 import './style.css';
+import { recallMessageLocal } from "../../../../redux/action/action";
 import { getDownloadURL } from "firebase/storage";
 
 function ChatContent() {
     const login = useSelector((state) => state.login);
     const navigate = useNavigate();
     const dispatch = useDispatch();
-    const { name } = useParams();
+    const { name, type } = useParams();
     const messages = useSelector(state => state.messages?.data);
     const messagesEndRef = useRef(null);
     const username = localStorage.getItem("username");
@@ -90,6 +91,13 @@ function ChatContent() {
     };
 
     const renderMessageContent = (message) => {
+        if (message.recalled) {
+            return (
+                <div className="message-content">
+                    <span style={{ fontStyle: 'italic', color: '#888' }}>Tin nhắn đã được thu hồi</span>
+                </div>
+            );
+        }
         if (message.mes.startsWith('GIF:')) {
             const gif = message.mes.replace('GIF:', '');
             const gifUrl = decode(gif);
@@ -175,6 +183,21 @@ function ChatContent() {
         return date.toDateString() === today.toDateString();
     };
 
+    const handleRecallMessage = (message) => {
+        // Local update first
+        dispatch(recallMessageLocal({ name: message.name, createAt: message.createAt, mes: message.mes, id: message.id }));
+        // Attempt server recall if supported
+        try {
+            if (type && name) {
+                const to = name;
+                const recallType = type === 'group' ? 'room' : 'people';
+                recallMessageServer({ type: recallType, to, createAt: message.createAt, mes: message.mes, id: message.id });
+            }
+        } catch (e) {
+            console.warn('Server recall not supported or failed:', e);
+        }
+    };
+
     if (!name) {
         return (
             <div className="chat-content hide-scrollbar h-100 d-flex justify-content-center align-items-center">
@@ -230,13 +253,22 @@ function ChatContent() {
                                                         <i className="ri-share-line" />
                                                     </a>
                                                 </li>
-                                                <li>
-                                                    <a className="dropdown-item d-flex align-items-center justify-content-between" href="#">
-                                                        Delete
-                                                        <i className="ri-delete-bin-line" />
-                                                    </a>
-                                                </li>
-                                                {(message.mes.startsWith('IMAGE:') || message.mes.startsWith('FILE:')) && (
+                                                {message.name === username && !message.recalled && (
+                                                    <li>
+                                                        <a
+                                                            className="dropdown-item d-flex align-items-center justify-content-between"
+                                                            href="#"
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                handleRecallMessage(message);
+                                                            }}
+                                                        >
+                                                            Thu hồi
+                                                            <i className="ri-delete-bin-line" />
+                                                        </a>
+                                                    </li>
+                                                )}
+                                                {(!message.recalled) && (message.mes.startsWith('IMAGE:') || message.mes.startsWith('FILE:')) && (
                                                     <li>
                                                         <a
                                                             className="dropdown-item d-flex align-items-center justify-content-between"
