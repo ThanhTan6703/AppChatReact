@@ -24,6 +24,7 @@ import {
     getRoomChatMesFailure,
     sendChatToRoomSuccess,
     sendChatToRoomFailure,
+    recallMessageSuccess,
 } from "../redux/action/action";
 
 export let socket;
@@ -71,6 +72,13 @@ export const initializeSocket = (url) => {
                     store.dispatch(registerError(response.mes));
                 }
                 break;
+            case "RECALL_MESSAGE": {
+                // Server notifies that a message was recalled. Payload should allow uniquely identifying the message
+                // Example payload: { id } or { name, createAt, mes }
+                const identifier = response.data;
+                store.dispatch(recallMessageSuccess(identifier));
+                break;
+            }
             case "LOGIN":
                 if (response.status === "success") {
                     localStorage.setItem("reLogin", response.data.RE_LOGIN_CODE);
@@ -374,7 +382,6 @@ export const sendChatToPeople = (to, mes) => {
     } else {
         console.log("WebSocket connection is in CLOSING or CLOSED state.");
         // Re-establish the WebSocket connection or handle the error as needed
-        // Attempt to reconnect the WebSocket
         initializeSocket('ws://140.238.54.136:8080/chat/chat');
         setTimeout(() => {
             sendChatToPeople(to, mes);
@@ -415,6 +422,23 @@ export const sendChatToRoom = (to, mes) => {
     }
 };
 
+export const recallMessage = (identifier) => {
+    if (!socket) return;
+    const payload = {
+        action: "onchat",
+        data: {
+            event: "RECALL_MESSAGE",
+            data: identifier,
+        },
+    };
+    if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify(payload));
+    } else if (socket.readyState === WebSocket.CONNECTING) {
+        setTimeout(() => recallMessage(identifier), 500);
+    } else {
+        console.log("Socket is close");
+    }
+};
 
 export const checkUser = (user) => {
     return new Promise((resolve, reject) => {

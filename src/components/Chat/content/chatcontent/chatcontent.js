@@ -9,6 +9,8 @@ import {database, query, ref, orderByChild, equalTo, onValue, storage, storageRe
 import { decode } from "../../../../utill/convert-text";
 import './style.css';
 import { getDownloadURL } from "firebase/storage";
+import { recallMessage } from "../../../../socket/socket";
+import { recallMessageOptimistic } from "../../../../redux/action/action";
 
 function ChatContent() {
     const login = useSelector((state) => state.login);
@@ -90,6 +92,13 @@ function ChatContent() {
     };
 
     const renderMessageContent = (message) => {
+        if (message.recalled) {
+            return (
+                <div className="message-content text-muted fst-italic">
+                    Tin nhắn đã được thu hồi
+                </div>
+            );
+        }
         if (message.mes.startsWith('GIF:')) {
             const gif = message.mes.replace('GIF:', '');
             const gifUrl = decode(gif);
@@ -152,6 +161,20 @@ function ChatContent() {
                 </div>
             );
         }
+    };
+
+    const handleRecallMessage = async (message) => {
+        // create an identifier. Ideally server should include unique id; fallback to composite
+        const identifier = {
+            id: message.id,
+            name: message.name,
+            createAt: message.createAt,
+            mes: message.mes,
+        };
+        // optimistic update
+        dispatch(recallMessageOptimistic(identifier));
+        // send to server
+        recallMessage(identifier);
     };
 
     const openExpandedImage = (imageUrl) => {
@@ -231,10 +254,12 @@ function ChatContent() {
                                                     </a>
                                                 </li>
                                                 <li>
-                                                    <a className="dropdown-item d-flex align-items-center justify-content-between" href="#">
-                                                        Delete
-                                                        <i className="ri-delete-bin-line" />
-                                                    </a>
+                                                    {message.name === username && (
+                                                        <a className="dropdown-item d-flex align-items-center justify-content-between" href="#" onClick={() => handleRecallMessage(message)}>
+                                                            Thu hồi
+                                                            <i className="ri-reply-line" />
+                                                        </a>
+                                                    )}
                                                 </li>
                                                 {(message.mes.startsWith('IMAGE:') || message.mes.startsWith('FILE:')) && (
                                                     <li>

@@ -100,4 +100,24 @@ export const updateUserStatus = (username, status) => ({
     payload: { username, status }
 });
 
+// Thu hồi tin nhắn
+export const RECALL_MESSAGE_SUCCESS = 'RECALL_MESSAGE_SUCCESS';
+export const RECALL_MESSAGE_FAILURE = 'RECALL_MESSAGE_FAILURE';
+export const RECALL_MESSAGE_OPTIMISTIC = 'RECALL_MESSAGE_OPTIMISTIC';
+
+export const recallMessageOptimistic = (identifier) => ({
+    type: RECALL_MESSAGE_OPTIMISTIC,
+    payload: identifier,
+});
+
+export const recallMessageSuccess = (identifier) => ({
+    type: RECALL_MESSAGE_SUCCESS,
+    payload: identifier,
+});
+
+export const recallMessageFailure = (identifier, error) => ({
+    type: RECALL_MESSAGE_FAILURE,
+    payload: { identifier, error },
+});
+
 
