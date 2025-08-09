@@ -221,6 +221,34 @@ const socketReducer = (state = initialState, action) => {
                 ...state,
                 messages: {data: [], error: action.error}
             };
+        case 'RECALL_MESSAGE_OPTIMISTIC': {
+            const identifier = action.payload;
+            const updatedMessages = state.messages.data.map((m) => {
+                // identifier could be a composite to find message uniquely
+                const isMatch = (m.id && identifier.id && m.id === identifier.id)
+                  || (identifier.match && typeof identifier.match === 'function' && identifier.match(m))
+                  || (identifier.createAt && identifier.name && m.createAt === identifier.createAt && m.name === identifier.name && m.mes === identifier.mes);
+                if (!isMatch) return m;
+                return { ...m, mes: '', recalled: true };
+            });
+            return { ...state, messages: { data: updatedMessages, error: state.messages.error } };
+        }
+        case 'RECALL_MESSAGE_SUCCESS': {
+            const identifier = action.payload;
+            const updatedMessages = state.messages.data.map((m) => {
+                const isMatch = (m.id && identifier.id && m.id === identifier.id)
+                  || (identifier.match && typeof identifier.match === 'function' && identifier.match(m))
+                  || (identifier.createAt && identifier.name && m.createAt === identifier.createAt && m.name === identifier.name && m.mes === identifier.mes);
+                if (!isMatch) return m;
+                return { ...m, mes: '', recalled: true };
+            });
+            return { ...state, messages: { data: updatedMessages, error: state.messages.error } };
+        }
+        case 'RECALL_MESSAGE_FAILURE': {
+            const { identifier } = action.payload || {};
+            // Rollback: in simple approach, do nothing special unless we stored previous value
+            return state;
+        }
         default:
             return state;
     }
