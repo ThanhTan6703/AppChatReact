@@ -25,7 +25,11 @@ import {
     GET_ROOM_CHAT_MES_SUCCESS,
     GET_ROOM_CHAT_MES_FAILURE,
     SEND_CHAT_SUCCESS,
-
+    
+    
+    RECALL_MESSAGE_LOCAL,
+    RECALL_MESSAGE_SUCCESS,
+    RECALL_MESSAGE_FAILURE,
 
 } from "../action/action";
 import {format} from 'date-fns'; // Import format từ date-fns
@@ -220,6 +224,40 @@ const socketReducer = (state = initialState, action) => {
             return {
                 ...state,
                 messages: {data: [], error: action.error}
+            };
+        case RECALL_MESSAGE_LOCAL: {
+            const target = action.payload; // expects { name, createAt, mes }
+            const updatedMessages = (state.messages.data || []).map((m) => {
+                if (m && m.name === target.name && m.createAt === target.createAt && m.mes === target.mes) {
+                    return { ...m, recalled: true };
+                }
+                return m;
+            });
+            return {
+                ...state,
+                messages: { ...state.messages, data: updatedMessages }
+            };
+        }
+        case RECALL_MESSAGE_SUCCESS: {
+            const target = action.payload;
+            const updatedMessages = (state.messages.data || []).map((m) => {
+                // attempt to match by id if provided; fallback to composite fields
+                const isMatchById = target.id && m.id && m.id === target.id;
+                const isMatchByComposite = m && target && m.name === target.name && m.createAt === target.createAt && m.mes === target.mes;
+                if (isMatchById || isMatchByComposite) {
+                    return { ...m, recalled: true };
+                }
+                return m;
+            });
+            return {
+                ...state,
+                messages: { ...state.messages, data: updatedMessages }
+            };
+        }
+        case RECALL_MESSAGE_FAILURE:
+            return {
+                ...state,
+                messages: { ...state.messages, error: action.error }
             };
         default:
             return state;

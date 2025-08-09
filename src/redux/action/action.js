@@ -101,3 +101,14 @@ export const updateUserStatus = (username, status) => ({
 });
 
 
+// Thu hồi tin nhắn (local + optional server feedback)
+export const RECALL_MESSAGE_LOCAL = 'RECALL_MESSAGE_LOCAL';
+export const recallMessageLocal = (message) => ({ type: RECALL_MESSAGE_LOCAL, payload: message });
+
+export const RECALL_MESSAGE_SUCCESS = 'RECALL_MESSAGE_SUCCESS';
+export const recallMessageSuccess = (message) => ({ type: RECALL_MESSAGE_SUCCESS, payload: message });
+
+export const RECALL_MESSAGE_FAILURE = 'RECALL_MESSAGE_FAILURE';
+export const recallMessageFailure = (error) => ({ type: RECALL_MESSAGE_FAILURE, error });
+
+

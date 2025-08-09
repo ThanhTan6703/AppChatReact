@@ -24,6 +24,8 @@ import {
     getRoomChatMesFailure,
     sendChatToRoomSuccess,
     sendChatToRoomFailure,
+    recallMessageSuccess,
+    recallMessageFailure,
 } from "../redux/action/action";
 
 export let socket;
@@ -155,6 +157,16 @@ export const initializeSocket = (url) => {
                     store.dispatch(checkUserSuccess(response.data)); // Gửi action CHECK_USER_SUCCESS với dữ liệu từ server
                 } else {
                     store.dispatch(checkUserError(response.message)); // Gửi action CHECK_USER_ERROR nếu có lỗi
+                }
+                break;
+
+            // Optional server-side recall broadcast
+            case "RECALL_CHAT":
+                if (response.status === "success") {
+                    // Expect server to send identification of recalled message
+                    store.dispatch(recallMessageSuccess(response.data));
+                } else {
+                    store.dispatch(recallMessageFailure(response.error || "Recall failed"));
                 }
                 break;
 
@@ -374,7 +386,6 @@ export const sendChatToPeople = (to, mes) => {
     } else {
         console.log("WebSocket connection is in CLOSING or CLOSED state.");
         // Re-establish the WebSocket connection or handle the error as needed
-        // Attempt to reconnect the WebSocket
         initializeSocket('ws://140.238.54.136:8080/chat/chat');
         setTimeout(() => {
             sendChatToPeople(to, mes);
@@ -474,6 +485,24 @@ export const checkUser = (user) => {
             reject("Socket is closed"); // Xử lý socket đã đóng
         }
     });
+};
+// Attempt to recall a message on the server (if supported)
+export const recallMessage = ({ type, to, createAt, mes, id }) => {
+    if (!socket) return;
+    const payload = { type, to, createAt, mes, id };
+    if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({
+            action: "onchat",
+            data: {
+                event: "RECALL_CHAT",
+                data: payload
+            }
+        }));
+    } else if (socket.readyState === WebSocket.CONNECTING) {
+        setTimeout(() => recallMessage({ type, to, createAt, mes, id }), 200);
+    } else {
+        console.log("Socket is close");
+    }
 };
 export const socketActions = {
     logoutUser: () => logoutUsers(),
