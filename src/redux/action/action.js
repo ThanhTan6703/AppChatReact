@@ -100,4 +100,8 @@ export const updateUserStatus = (username, status) => ({
     payload: { username, status }
 });
 
+// Thêm action cho thu hồi tin nhắn
+export const RECALL_MESSAGE = 'RECALL_MESSAGE';
+export const recallMessage = (data) => ({ type: RECALL_MESSAGE, data });
+
 

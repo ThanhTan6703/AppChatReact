@@ -24,6 +24,7 @@ import {
     getRoomChatMesFailure,
     sendChatToRoomSuccess,
     sendChatToRoomFailure,
+    recallMessage as recallMessageAction,
 } from "../redux/action/action";
 
 export let socket;
@@ -155,6 +156,13 @@ export const initializeSocket = (url) => {
                     store.dispatch(checkUserSuccess(response.data)); // Gửi action CHECK_USER_SUCCESS với dữ liệu từ server
                 } else {
                     store.dispatch(checkUserError(response.message)); // Gửi action CHECK_USER_ERROR nếu có lỗi
+                }
+                break;
+            case "RECALL_CHAT":
+                if (response.status === "success") {
+                    store.dispatch(recallMessageAction(response.data));
+                } else {
+                    console.warn("Recall chat failed", response.error);
                 }
                 break;
 
@@ -374,7 +382,6 @@ export const sendChatToPeople = (to, mes) => {
     } else {
         console.log("WebSocket connection is in CLOSING or CLOSED state.");
         // Re-establish the WebSocket connection or handle the error as needed
-        // Attempt to reconnect the WebSocket
         initializeSocket('ws://140.238.54.136:8080/chat/chat');
         setTimeout(() => {
             sendChatToPeople(to, mes);
@@ -415,6 +422,36 @@ export const sendChatToRoom = (to, mes) => {
     }
 };
 
+// Thu hồi tin nhắn
+export const recallChat = (to, createAt, type = "people") => {
+    if (!socket) {
+        console.log("Socket is closed");
+        return;
+    }
+
+    const payload = {
+        action: "onchat",
+        data: {
+            event: "RECALL_CHAT",
+            data: {
+                type: type,
+                to: to,
+                createAt: createAt,
+            }
+        }
+    };
+
+    const sendRecall = () => socket.send(JSON.stringify(payload));
+
+    if (socket.readyState === WebSocket.OPEN) {
+        sendRecall();
+    } else if (socket.readyState === WebSocket.CONNECTING) {
+        setTimeout(() => recallChat(to, createAt, type), 500);
+    } else {
+        initializeSocket('ws://140.238.54.136:8080/chat/chat');
+        setTimeout(() => recallChat(to, createAt, type), 1000);
+    }
+};
 
 export const checkUser = (user) => {
     return new Promise((resolve, reject) => {

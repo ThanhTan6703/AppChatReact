@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
-import { initializeSocket, reLoginUser } from "../../../../socket/socket";
+import { initializeSocket, reLoginUser, recallChat } from "../../../../socket/socket";
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 
 import {database, query, ref, orderByChild, equalTo, onValue, storage, storageRef} from "../../../../firebase";
 import { decode } from "../../../../utill/convert-text";
+import { recallMessage } from "../../../../redux/action/action";
 import './style.css';
 import { getDownloadURL } from "firebase/storage";
 
@@ -15,6 +16,7 @@ function ChatContent() {
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const { name } = useParams();
+    const { type } = useParams();
     const messages = useSelector(state => state.messages?.data);
     const messagesEndRef = useRef(null);
     const username = localStorage.getItem("username");
@@ -175,6 +177,16 @@ function ChatContent() {
         return date.toDateString() === today.toDateString();
     };
 
+    // Thu hồi tin nhắn
+    const handleRecallMessage = (message) => {
+        if (!message || !name) return;
+        // Gửi yêu cầu thu hồi qua socket
+        recallChat(name, message.createAt, type === 'group' ? 'room' : 'people');
+
+        // Cập nhật redux local (lạc quan)
+        dispatch(recallMessage(message));
+    };
+
     if (!name) {
         return (
             <div className="chat-content hide-scrollbar h-100 d-flex justify-content-center align-items-center">
@@ -230,12 +242,18 @@ function ChatContent() {
                                                         <i className="ri-share-line" />
                                                     </a>
                                                 </li>
-                                                <li>
-                                                    <a className="dropdown-item d-flex align-items-center justify-content-between" href="#">
-                                                        Delete
-                                                        <i className="ri-delete-bin-line" />
-                                                    </a>
-                                                </li>
+                                                {message.name === username && (
+                                                    <li>
+                                                        <a
+                                                            className="dropdown-item d-flex align-items-center justify-content-between"
+                                                            href="#"
+                                                            onClick={() => handleRecallMessage(message)}
+                                                        >
+                                                            Thu hồi
+                                                            <i className="ri-arrow-go-back-line" />
+                                                        </a>
+                                                    </li>
+                                                )}
                                                 {(message.mes.startsWith('IMAGE:') || message.mes.startsWith('FILE:')) && (
                                                     <li>
                                                         <a
