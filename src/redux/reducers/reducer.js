@@ -24,6 +24,7 @@ import {
     SEND_CHAT_TO_ROOM_FAILURE,
     GET_ROOM_CHAT_MES_SUCCESS,
     GET_ROOM_CHAT_MES_FAILURE,
+    RECALL_MESSAGE,
     SEND_CHAT_SUCCESS,
 
 
@@ -220,6 +221,20 @@ const socketReducer = (state = initialState, action) => {
             return {
                 ...state,
                 messages: {data: [], error: action.error}
+            };
+        case RECALL_MESSAGE:
+            const recalledMessage = action.data;
+            if (!recalledMessage) {
+                return state;
+            }
+            return {
+                ...state,
+                messages: {
+                    data: state.messages.data.filter(mess =>
+                        !(mess.name === recalledMessage.name && mess.createAt === recalledMessage.createAt)
+                    ),
+                    error: null
+                }
             };
         default:
             return state;
